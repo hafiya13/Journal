@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat&family=Poppins&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <title>My Journal</title>
+
+  <style>
+    body {
+      font-family: 'Poppins', 'Segoe UI', cursive;
+      background: linear-gradient(135deg, #ffe4ec, #f9c5d1);
+      color: #5a3e4d;
+      margin: 0;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 30%;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(10px);
+      padding: 15px;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 2px solid #ffd6e0;
+    }
+
+    .entry {
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 15px;
+      background: #fff0f5;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .entry:hover {
+      background: #ffd6e0;
+      transform: scale(1.02);
+    }
+
+    .main {
+      width: 70%;
+      padding: 25px;
+      position: relative;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #fff0f5;
+      font-size: 18px;
+      margin-bottom: 10px;
+      outline: none;
+      font-family: 'Pushkin High', 'Georgia', serif;
+    }
+
+    textarea {
+      width: 100%;
+      height: 60vh;
+      border-radius: 15px;
+      border: none;
+      padding: 15px;
+      font-size: 16px;
+      background: #fff0f5;
+      outline: none;
+      resize: none;
+      font-family: 'Z003', 'Times New Roman', serif;
+      line-height: 1.6;
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      margin-top: 10px;
+      margin-right: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .save-btn {
+      background: #ff8fab;
+      color: white;
+    }
+
+    .save-btn:hover {
+      background: #ff5d8f;
+    }
+
+    .delete-btn {
+      background: #ffc2d1;
+      color: #5a3e4d;
+    }
+
+    .delete-btn:hover {
+      background: #ff9bb3;
+    }
+
+    .title {
+      font-weight: bold;
+      font-size: 16px;
+      font-family: 'Times New Roman', serif;
+    }
+
+    .date {
+      font-size: 12px;
+      color: #a07a8c;
+    }
+
+    h3 {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-weight: normal;
+      color: #a07a8c;
+      font-size: 14px;
+    }
+   .menu {
+  cursor: pointer;
+  font-size: 16px;
+  padding: 5px;
+}
+
+.dropdown {
+  position: absolute;
+  top: 25px;
+  right: 0;
+  background: white;
+  border-radius: 8px;
+  padding: 3px 0;
+  display: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  min-width: 80px;
+  z-index: 10;
+}
+
+.dropdown div {
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dropdown div:hover {
+  background: #ffd6e0;
+}
+
+
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar" id="entriesList"></div>
+
+  <div class="main">
+    <input id="titleInput" placeholder="✨ Enter your cute headline..." />
+    <h3 id="date"></h3>
+    <textarea id="journalText" placeholder="Write your thoughts here... 💖"></textarea>
+    <br>
+    <button class="save-btn" onclick="saveEntry()">💾 Save</button>
+    <button class="delete-btn" onclick="deleteEntry()">🗑 Delete</button>
+  </div>
+
+  <script>
+    let selectedKey = null;
+
+    function newEntry() {
+      selectedKey = null;
+      document.getElementById("titleInput").value = "";
+      document.getElementById("journalText").value = "";
+      document.getElementById("date").innerText = new Date().toLocaleString();
+    }
+
+    function saveEntry() {
+      const text = document.getElementById("journalText").value;
+      const title = document.getElementById("titleInput").value || "No Title";
+
+      if (!selectedKey) {
+        selectedKey = "journal_" + new Date().toLocaleString();
+      }
+
+      const data = {
+        title: title,
+        content: text,
+        date: new Date().toLocaleString()
+      };
+
+      localStorage.setItem(selectedKey, JSON.stringify(data));
+      loadEntries();
+      newEntry();
+    }
+
+    function deleteEntry() {
+      if (!selectedKey) return;
+      if (!confirm("Delete this entry?")) return;
+
+      localStorage.removeItem(selectedKey);
+      newEntry();
+      loadEntries();
+    }
+
+    function safeParse(json) {
+      try {
+        return JSON.parse(json);
+      } catch {
+        return null;
+      }
+    }
+
+    function loadEntries() {
+      const list = document.getElementById("entriesList");
+      list.innerHTML = "";
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+
+        if (key && key.startsWith("journal_")) {
+          const raw = localStorage.getItem(key);
+          const data = safeParse(raw);
+          if (!data) continue;
+
+          const div = document.createElement("div");
+          div.className = "entry";
+
+ div.innerHTML = `
+  <div style="display:flex; justify-content:space-between; align-items:center; position:relative;">
+    
+    <div>
+      <div class="title">💗 ${data.title}</div>
+      <div class="date">${data.date}</div>
+    </div>
+
+    <div class="menu" onclick="toggleMenu(event, '${key}')">⋮</div>
+
+    <div class="dropdown" id="menu-${key}">
+      <div onclick="deleteFromMenu('${key}')">Delete</div>
+    </div>
+
+  </div>
+`;
+
+
+
+          div.onclick = () => loadEntry(key);
+          list.appendChild(div);
+        }
+      }
+    }
+    
+ function toggleMenu(event, key) {
+  event.stopPropagation();
+
+  // close all first
+  document.querySelectorAll(".dropdown").forEach(m => m.style.display = "none");
+
+  const menu = document.getElementById("menu-" + key);
+  menu.style.display = "block";
+}
+
+function deleteFromMenu(key) {
+  if (!confirm("Delete this entry?")) return;
+
+  localStorage.removeItem(key);
+  loadEntries();
+}
+
+
+
+    function loadEntry(key) {
+      selectedKey = key;
+      const data = safeParse(localStorage.getItem(key));
+      if (!data) return;
+
+      document.getElementById("titleInput").value = data.title;
+      document.getElementById("journalText").value = data.content;
+      document.getElementById("date").innerText = data.date;
+    }
+
+    newEntry();
+    loadEntries();
+    document.addEventListener("click", () => {
+  document.querySelectorAll(".dropdown").forEach(m => m.style.display = "none");
+});
+
+  </script>
+
+</body>
+</html>
+
